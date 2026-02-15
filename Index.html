@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Магазин одежды</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        /* ===== СТИЛИ (CSS) ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #f8f9fa;
+        }
+        
+        .app {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 16px;
+            padding-bottom: 100px;
+        }
+        
+        /* ШАПКА */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            background: white;
+            padding: 12px 16px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        
+        .header h1 {
+            font-size: 20px;
+            color: #1a1a1a;
+        }
+        
+        .cart-icon {
+            font-size: 24px;
+            cursor: pointer;
+            position: relative;
+        }
+        
+        .cart-count {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #e74c3c;
+            color: white;
+            font-size: 12px;
+            padding: 2px 6px;
+            border-radius: 10px;
+            min-width: 18px;
+            text-align: center;
+        }
+        
+        /* КАТЕГОРИИ */
+        .categories {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+            padding: 4px 0;
+        }
+        
+        .category {
+            padding: 8px 16px;
+            border: none;
+            background: white;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            white-space: nowrap;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        
+        .category.active {
+            background: #3498db;
+            color: white;
+        }
+        
+        /* ТОВАРЫ */
+        .products {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        
+        .product-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        
+        .product-image {
+            width: 100%;
+            height: 150px;
+            background: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-size: 14px;
+        }
+        
+        .product-info {
+            padding: 12px;
+        }
+        
+        .product-name {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+        
+        .product-price {
+            color: #27ae60;
+            font-weight: bold;
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+        
+        .sizes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+        
+        .size-btn {
+            padding: 4px 8px;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        
+        .size-btn:hover {
+            background: #3498db;
+            color: white;
+            border-color: #3498db;
+        }
+        
+        .add-to-cart {
+            width: 100%;
+            padding: 8px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        
+        /* КОРЗИНА */
+        .cart-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: white;
+            z-index: 1000;
+            overflow-y: auto;
+        }
+        
+        .cart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            border-bottom: 1px solid #eee;
+            position: sticky;
+            top: 0;
+            background: white;
+        }
+        
+        .cart-items {
+            padding: 16px;
+        }
+        
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .cart-item-info {
+            flex: 1;
+        }
+        
+        .cart-item-name {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .cart-item-details {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .cart-item-price {
+            font-weight: bold;
+            color: #27ae60;
+        }
+        
+        .remove-btn {
+            padding: 4px 8px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-left: 8px;
+        }
+        
+        .cart-footer {
+            position: sticky;
+            bottom: 0;
+            background: white;
+            padding: 16px;
+            border-top: 1px solid #eee;
+        }
+        
+        .cart-total {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            text-align: right;
+        }
+        
+        .checkout-btn {
+            width: 100%;
+            padding: 16px;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        /* ОПЛАТА */
+        .payment-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: white;
+            z-index: 1001;
+            overflow-y: auto;
+        }
+        
+        .payment-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            border-bottom: 1px solid #eee;
+            position: sticky;
+            top: 0;
+            background: white;
+        }
+        
+        .payment-body {
+            padding: 16px;
+        }
+        
+        .payment-info {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+        }
+        
+        .order-number {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+        
+        .total-amount {
+            font-size: 24px;
+            font-weight: bold;
+            color: #27ae60;
+            margin: 16px 0;
+            text-align: center;
+        }
+        
+        .card-details {
+            background: white;
+            padding: 16px;
+            border-radius: 8px;
+            margin: 16px 0;
+        }
+        
+        .card-number {
+            font-size: 18px;
+            font-family: monospace;
+            background: #f0f0f0;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 8px 0;
+            text-align: center;
+            letter-spacing: 2px;
+        }
+        
+        .card-holder {
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .payment-steps {
+            margin: 20px 0;
+        }
+        
+        .payment-steps ol {
+            padding-left: 20px;
+            margin-top: 8px;
+        }
+        
+        .payment-steps li {
+            margin: 8px 0;
+        }
+        
+        .paid-btn {
+            width: 100%;
+            padding: 16px;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- ШАПКА -->
+        <div class="header">
+            <h1 id="shopName">Загрузка...</h1>
+            <div class="cart-icon" onclick="openCart()">
+                🛒
+                <span class="cart-count" id="cartCount">0</span>
+            </div>
+        </div>
+
+        <!-- КАТЕГОРИИ -->
+        <div class="categories" id="categories">
+            <!-- Категории загружаются сюда -->
+        </div>
+
+        <!-- ТОВАРЫ -->
+        <div class="products" id="products">
+            <!-- Товары загружаются сюда -->
+        </div>
+
+        <!-- КОРЗИНА -->
+        <div class="cart-modal" id="cartModal">
+            <div class="cart-header">
+                <h2>Корзина</h2>
+                <button class="close-btn" onclick="closeCart()">✖</button>
+            </div>
+            <div class="cart-items" id="cartItems">
+                <!-- Товары в корзине -->
+            </div>
+            <div class="cart-footer">
+                <div class="cart-total" id="cartTotal">Итого: 0 ₽</div>
+                <button class="checkout-btn" onclick="checkout()">Оформить заказ</button>
+            </div>
+        </div>
+
+        <!-- ОПЛАТА -->
+        <div class="payment-modal" id="paymentModal">
+            <div class="payment-header">
+                <h2>Оплата</h2>
+                <button class="close-btn" onclick="closePayment()">✖</button>
+            </div>
+            <div class="payment-body" id="paymentBody">
+                <!-- Данные оплаты -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Telegram WebApp
+        let tg = window.Telegram.WebApp;
+        tg.expand();
+        
+        // ДАННЫЕ МАГАЗИНА (ЗАМЕНИ НА СВОИ)
+        let shopData = {
+            name: "Модная Одежда",
+            card: "2200 1234 5678 9012",
+            holder: "ИВАНОВ ИВАН ИВАНОВИЧ",
+            phone: "+7 (999) 123-45-67",
+            address: "ул. Ленина, д. 10"
+        };
+        
+        // ТОВАРЫ (ЗАМЕНИ НА СВОИ)
+        let products = [
+            {
+                id: 1,
+                name: "Футболка базовая",
+                price: 1500,
+                category: "men",
+                sizes: ["S", "M", "L", "XL"],
+                image: ""
+            },
+            {
+                id: 2,
+                name: "Джинсы классические",
+                price: 3500,
+                category: "men",
+                sizes: ["30", "32", "34"],
+                image: ""
+            },
+            {
+                id: 3,
+                name: "Платье летнее",
+                price: 2800,
+                category: "women",
+                sizes: ["XS", "S", "M"],
+                image: ""
+            }
+        ];
+        
+        // Корзина
+        let cart = [];
+        
+        // Установить название магазина
+        document.getElementById('shopName').innerText = shopData.name;
+        
+        // Показать категории
+        function showCategories() {
+            let categories = ['Все', 'Мужское', 'Женское'];
+            let cats = document.getElementById('categories');
+            cats.innerHTML = '';
+            
+            categories.forEach((cat, index) => {
+                let btn = document.createElement('button');
+                btn.className = index === 0 ? 'category active' : 'category';
+                btn.innerText = cat;
+                btn.onclick = function() { filterProducts(cat); };
+                cats.appendChild(btn);
+            });
+        }
+        
+        // Показать товары
+        function showProducts(productsToShow) {
+            let productsDiv = document.getElementById('products');
+            productsDiv.innerHTML = '';
+            
+            productsToShow.forEach(product => {
+                let card = document.createElement('div');
+                card.className = 'product-card';
+                
+                let imageHtml = product.image ? 
+                    `<img src="${product.image}" class="product-image" style="object-fit: cover;">` :
+                    `<div class="product-image">📷 Нет фото</div>`;
+                
+                let sizesHtml = '';
+                product.sizes.forEach(size => {
+                    sizesHtml += `<button class="size-btn" onclick="selectSize(${product.id}, '${size}', event)">${size}</button>`;
+                });
+                
+                card.innerHTML = `
+                    ${imageHtml}
+                    <div class="product-info">
+                        <div class="product-name">${product.name}</div>
+                        <div class="product-price">${product.price} ₽</div>
+                        <div class="sizes">${sizesHtml}</div>
+                        <button class="add-to-cart" onclick="addToCart(${product.id})" id="addBtn_${product.id}" disabled>Выберите размер</button>
+                    </div>
+                `;
+                
+                productsDiv.appendChild(card);
+            });
+        }
+        
+        // Выбрать размер
+        function selectSize(productId, size, event) {
+            // Убираем выделение со всех кнопок размера этого товара
+            document.querySelectorAll(`.size-btn`).forEach(btn => {
+                btn.style.background = 'white';
+                btn.style.color = 'black';
+            });
+            
+            // Выделяем выбранный размер
+            event.target.style.background = '#3498db';
+            event.target.style.color = 'white';
+            
+            // Сохраняем выбранный размер
+            if (!window.selectedSizes) window.selectedSizes = {};
+            window.selectedSizes[productId] = size;
+            
+            // Активируем кнопку добавления
+            let addBtn = document.getElementById(`addBtn_${productId}`);
+            addBtn.disabled = false;
+            addBtn.style.opacity = '1';
+            addBtn.innerText = 'Добавить в корзину';
+        }
+        
+        // Добавить в корзину
+        function addToCart(productId) {
+            let size = window.selectedSizes?.[productId];
+            if (!size) {
+                tg.showAlert('Сначала выберите размер!');
+                return;
+            }
+            
+            let product = products.find(p => p.id === productId);
+            
+            cart.push({
+                id: product.id,
+                name: product.name,
+                price: product.price,
+                size: size
+            });
+            
+            updateCartCount();
+            tg.showAlert(`✅ ${product.name} добавлен в корзину!`);
+        }
+        
+        // Обновить счетчик корзины
+        function updateCartCount() {
+            document.getElementById('cartCount').innerText = cart.length;
+        }
+        
+        // Фильтр товаров
+        function filterProducts(category) {
+            // Обновляем активную категорию
+            document.querySelectorAll('.category').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            let filtered;
+            if (category === 'Все') {
+                filtered = products;
+            } else if (category === 'Мужское') {
+                filtered = products.filter(p => p.category === 'men');
+            } else {
+                filtered = products.filter(p => p.category === 'women');
+            }
+            
+            showProducts(filtered);
+        }
+        
+        // Открыть корзину
+        function openCart() {
+            let cartDiv = document.getElementById('cartModal');
+            let cartItems = document.getElementById('cartItems');
+            let total = 0;
+            
+            if (cart.length === 0) {
+                cartItems.innerHTML = '<div style="text-align: center; padding: 40px; color: #999;">Корзина пуста</div>';
+                document.getElementById('cartTotal').innerText = 'Итого: 0 ₽';
+            } else {
+                cartItems.innerHTML = '';
+                cart.forEach((item, index) => {
+                    total += item.price;
+                    cartItems.innerHTML += `
+                        <div class="cart-item">
+                            <div class="cart-item-info">
+                                <div class="cart-item-name">${item.name}</div>
+                                <div class="cart-item-details">Размер: ${item.size}</div>
+                            </div>
+                            <div class="cart-item-price">${item.price} ₽</div>
+                            <button class="remove-btn" onclick="removeFromCart(${index})">✖</button>
+                        </div>
+                    `;
+                });
+                document.getElementById('cartTotal').innerText = `Итого: ${total} ₽`;
+            }
+            
+            cartDiv.style.display = 'block';
+        }
+        
+        // Закрыть корзину
+        function closeCart() {
+            document.getElementById('cartModal').style.display = 'none';
+        }
+        
+        // Удалить из корзины
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            updateCartCount();
+            openCart();
+        }
+        
+        // Оформить заказ
+        function checkout() {
+            if (cart.length === 0) {
+                tg.showAlert('Корзина пуста!');
+                return;
+            }
+            
+            closeCart();
+            
+            let total = cart.reduce((sum, item) => sum + item.price, 0);
+            let orderId = 'ORDER_' + Date.now();
+            
+            // Отправляем данные боту
+            tg.sendData(JSON.stringify({
+                action: 'new_order',
+                orderId: orderId,
+                items: cart,
+                total: total
+            }));
+            
+            // Показываем оплату
+            showPayment(total, orderId);
+        }
+        
+        // Показать оплату
+        function showPayment(total, orderId) {
+            let paymentDiv = document.getElementById('paymentModal');
+            let paymentBody = document.getElementById('paymentBody');
+            
+            paymentBody.innerHTML = `
+                <div class="payment-info">
+                    <div class="order-number">Заказ #${orderId}</div>
+                    <div class="total-amount">${total} ₽</div>
+                    
+                    <div class="card-details">
+                        <div style="margin-bottom: 8px;">💳 Номер карты:</div>
+                        <div class="card-number">${shopData.card}</div>
+                        <div class="card-holder">${shopData.holder}</div>
+                    </div>
+                    
+                    <div class="payment-steps">
+                        <strong>Как оплатить:</strong>
+                        <ol>
+                            <li>Переведите <strong>${total} ₽</strong> на карту</li>
+                            <li>Сделайте скриншот перевода</li>
+                            <li>Нажмите "Я оплатил"</li>
+                            <li>Отправьте фото чека в чат с ботом</li>
+                        </ol>
+                    </div>
+                    
+                    <button class="paid-btn" onclick="paid()">✅ Я оплатил</button>
+                </div>
+            `;
+            
+            paymentDiv.style.display = 'block';
+        }
+        
+        // Закрыть оплату
+        function 
+      
